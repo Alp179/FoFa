@@ -4,6 +4,7 @@ import { useState, useCallback } from 'react'
 import styled from 'styled-components'
 import { useRouter } from 'next/navigation'
 import { useDropzone } from 'react-dropzone'
+import toast, { Toaster } from 'react-hot-toast'
 import Header from '@/components/layout/Header'
 import Footer from '@/components/layout/Footer'
 
@@ -18,13 +19,56 @@ export default function BaskiSiparisiPage() {
   const [photos, setPhotos] = useState<UploadedPhoto[]>([])
 
   const onDrop = useCallback((acceptedFiles: File[]) => {
-    const newPhotos = acceptedFiles.map(file => ({
-      id: Math.random().toString(36).substr(2, 9),
-      file,
-      preview: URL.createObjectURL(file)
-    }))
-    setPhotos(prev => [...prev, ...newPhotos])
-  }, [])
+    const duplicates: string[] = []
+    const newPhotos: UploadedPhoto[] = []
+
+    acceptedFiles.forEach(file => {
+      // Aynı isim ve boyutta dosya var mı kontrol et
+      const isDuplicate = photos.some(
+        p => p.file.name === file.name && p.file.size === file.size
+      )
+
+      if (isDuplicate) {
+        duplicates.push(file.name)
+      } else {
+        newPhotos.push({
+          id: Math.random().toString(36).substr(2, 9),
+          file,
+          preview: URL.createObjectURL(file)
+        })
+      }
+    })
+
+    if (newPhotos.length > 0) {
+      setPhotos(prev => [...prev, ...newPhotos])
+      
+      // setTimeout ile toast'u bir sonraki tick'e ertele
+      setTimeout(() => {
+        toast.success(`${newPhotos.length} fotoğraf başarıyla yüklendi! 📸`, {
+          duration: 3000,
+          position: 'top-center',
+        })
+      }, 0)
+    }
+
+    if (duplicates.length > 0) {
+      const displayNames = duplicates.slice(0, 2).join(', ')
+      const remainingCount = duplicates.length - 2
+      const message = duplicates.length === 1
+        ? `"${duplicates[0]}" zaten yüklü`
+        : remainingCount > 0
+        ? `${duplicates.length} fotoğraf zaten yüklü: ${displayNames} ve ${remainingCount} diğer...`
+        : `${duplicates.length} fotoğraf zaten yüklü: ${displayNames}`
+
+      // setTimeout ile toast'u bir sonraki tick'e ertele
+      setTimeout(() => {
+        toast.error(message, {
+          duration: 4000,
+          position: 'top-center',
+        })
+      }, 0)
+    }
+  }, [photos])
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
@@ -39,6 +83,13 @@ export default function BaskiSiparisiPage() {
       const photo = prev.find(p => p.id === id)
       if (photo) {
         URL.revokeObjectURL(photo.preview)
+        
+        setTimeout(() => {
+          toast.success('Fotoğraf kaldırıldı', {
+            duration: 2000,
+            position: 'bottom-right',
+          })
+        }, 0)
       }
       return prev.filter(p => p.id !== id)
     })
@@ -46,7 +97,10 @@ export default function BaskiSiparisiPage() {
 
   const handleContinue = () => {
     if (photos.length === 0) {
-      alert('Lütfen en az bir fotoğraf yükleyin')
+      toast.error('Lütfen en az bir fotoğraf yükleyin', {
+        duration: 3000,
+        position: 'top-center',
+      })
       return
     }
     
@@ -61,8 +115,58 @@ export default function BaskiSiparisiPage() {
     router.push('/baski-siparisi/secenekler')
   }
 
+  const handleClearAll = () => {
+    setPhotos([])
+    
+    setTimeout(() => {
+      toast.success('Tüm fotoğraflar temizlendi', {
+        duration: 2000,
+        position: 'bottom-right',
+      })
+    }, 0)
+  }
+
+  // Fotoğraf sayısına göre grid boyutunu belirle
+  const getGridSize = () => {
+    const count = photos.length
+    if (count <= 4) return 200
+    if (count <= 9) return 180
+    if (count <= 16) return 160
+    if (count <= 25) return 140
+    return 120
+  }
+
+  const gridSize = getGridSize()
+
   return (
     <PageWrapper>
+      <Toaster
+        position="top-center"
+        reverseOrder={false}
+        toastOptions={{
+          duration: 3000,
+          style: {
+            background: '#fff',
+            color: '#363636',
+            padding: '16px',
+            borderRadius: '12px',
+            fontSize: '14px',
+            boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
+          },
+          success: {
+            iconTheme: {
+              primary: '#10b981',
+              secondary: '#fff',
+            },
+          },
+          error: {
+            iconTheme: {
+              primary: '#ef4444',
+              secondary: '#fff',
+            },
+          },
+        }}
+      />
       <Header />
       
       <Main>
@@ -110,10 +214,10 @@ export default function BaskiSiparisiPage() {
             </DropZone>
 
             {photos.length > 0 && (
-              <PhotoGrid>
+              <PhotoGrid $gridSize={gridSize}>
                 {photos.map((photo) => (
                   <PhotoCard key={photo.id}>
-                    <PhotoPreview>
+                    <PhotoPreview $gridSize={gridSize}>
                       <img src={photo.preview} alt={photo.file.name} />
                     </PhotoPreview>
                     <PhotoInfo>
@@ -134,7 +238,7 @@ export default function BaskiSiparisiPage() {
               <ActionBar>
                 <PhotoCount>{photos.length} fotoğraf yüklendi</PhotoCount>
                 <ButtonGroup>
-                  <ClearButton onClick={() => setPhotos([])}>
+                  <ClearButton onClick={handleClearAll}>
                     Tümünü Temizle
                   </ClearButton>
                   <ContinueButton onClick={handleContinue}>
@@ -296,11 +400,12 @@ const UploadHint = styled.p`
   color: ${({ theme }) => theme.colors.text.secondary};
 `
 
-const PhotoGrid = styled.div`
+const PhotoGrid = styled.div<{ $gridSize: number }>`
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(${({ $gridSize }) => $gridSize}px, 1fr));
   gap: ${({ theme }) => theme.spacing(4)};
   margin-bottom: ${({ theme }) => theme.spacing(6)};
+  transition: all ${({ theme }) => theme.transitions.base};
 `
 
 const PhotoCard = styled.div`
@@ -317,11 +422,12 @@ const PhotoCard = styled.div`
   }
 `
 
-const PhotoPreview = styled.div`
+const PhotoPreview = styled.div<{ $gridSize: number }>`
   width: 100%;
-  height: 200px;
+  height: ${({ $gridSize }) => $gridSize}px;
   overflow: hidden;
   background: ${({ theme }) => theme.colors.grey[100]};
+  transition: all ${({ theme }) => theme.transitions.base};
 
   img {
     width: 100%;
