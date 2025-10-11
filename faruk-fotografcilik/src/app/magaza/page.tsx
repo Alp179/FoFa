@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import styled from 'styled-components'
+import toast, { Toaster } from 'react-hot-toast'
 import Header from '@/components/layout/Header'
 import Footer from '@/components/layout/Footer'
 import { createClient } from '@/lib/supabase/client'
@@ -26,6 +27,7 @@ export default function MagazaPage() {
 
   useEffect(() => {
     async function fetchProducts() {
+      console.log('Fetching products...')
       const supabase = createClient()
       const { data, error } = await supabase
         .from('products')
@@ -33,8 +35,15 @@ export default function MagazaPage() {
         .eq('in_stock', true)
         .order('category')
 
+      console.log('Data:', data)
+      console.log('Error:', error)
+
       if (error) {
         console.error('Error fetching products:', error)
+        toast.error('Ürünler yüklenirken bir hata oluştu', {
+          duration: 3000,
+          position: 'top-center',
+        })
       } else {
         setProducts(data || [])
       }
@@ -58,11 +67,42 @@ export default function MagazaPage() {
       image_url: product.image_url || undefined,
       category: product.category
     })
-    alert('Ürün sepete eklendi!')
+    
+    toast.success(`${product.name} sepete eklendi! 🎬`, {
+      duration: 3000,
+      position: 'bottom-right',
+    })
   }
 
   return (
     <PageWrapper>
+      <Toaster
+        position="bottom-right"
+        reverseOrder={false}
+        toastOptions={{
+          duration: 3000,
+          style: {
+            background: '#fff',
+            color: '#363636',
+            padding: '16px',
+            borderRadius: '12px',
+            fontSize: '14px',
+            boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
+          },
+          success: {
+            iconTheme: {
+              primary: '#10b981',
+              secondary: '#fff',
+            },
+          },
+          error: {
+            iconTheme: {
+              primary: '#ef4444',
+              secondary: '#fff',
+            },
+          },
+        }}
+      />
       <Header />
       
       <Main>

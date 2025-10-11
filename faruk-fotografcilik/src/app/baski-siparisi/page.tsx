@@ -4,7 +4,7 @@ import { useState, useCallback } from 'react'
 import styled from 'styled-components'
 import { useRouter } from 'next/navigation'
 import { useDropzone } from 'react-dropzone'
-import toast, { Toaster } from 'react-hot-toast'
+import toast from 'react-hot-toast'
 import Header from '@/components/layout/Header'
 import Footer from '@/components/layout/Footer'
 
@@ -18,12 +18,39 @@ export default function BaskiSiparisiPage() {
   const router = useRouter()
   const [photos, setPhotos] = useState<UploadedPhoto[]>([])
 
-  const onDrop = useCallback((acceptedFiles: File[]) => {
+  const onDrop = useCallback((acceptedFiles: File[], rejectedFiles: any[]) => {
+    // Reddedilen dosyalar için uyarı
+    if (rejectedFiles.length > 0) {
+      const errorMessages: string[] = []
+      
+      rejectedFiles.forEach(({ file, errors }) => {
+        errors.forEach((error: any) => {
+          if (error.code === 'file-too-large') {
+            errorMessages.push(`${file.name}: Dosya boyutu 50MB'dan büyük`)
+          } else if (error.code === 'file-invalid-type') {
+            errorMessages.push(`${file.name}: Sadece JPG, PNG ve TIFF formatları desteklenir`)
+          } else {
+            errorMessages.push(`${file.name}: ${error.message}`)
+          }
+        })
+      })
+
+      if (errorMessages.length > 0) {
+        toast.error(
+          `${rejectedFiles.length} dosya yüklenemedi:\n\n${errorMessages.slice(0, 3).join('\n')}${errorMessages.length > 3 ? `\n...ve ${errorMessages.length - 3} diğer` : ''}`,
+          {
+            duration: 5000,
+            position: 'top-center',
+          }
+        )
+      }
+    }
+
+    // Mevcut duplicate kontrolü
     const duplicates: string[] = []
     const newPhotos: UploadedPhoto[] = []
 
     acceptedFiles.forEach(file => {
-      // Aynı isim ve boyutta dosya var mı kontrol et
       const isDuplicate = photos.some(
         p => p.file.name === file.name && p.file.size === file.size
       )
@@ -42,13 +69,10 @@ export default function BaskiSiparisiPage() {
     if (newPhotos.length > 0) {
       setPhotos(prev => [...prev, ...newPhotos])
       
-      // setTimeout ile toast'u bir sonraki tick'e ertele
-      setTimeout(() => {
-        toast.success(`${newPhotos.length} fotoğraf başarıyla yüklendi! 📸`, {
-          duration: 3000,
-          position: 'top-center',
-        })
-      }, 0)
+      toast.success(`${newPhotos.length} fotoğraf başarıyla yüklendi! 📸`, {
+        duration: 3000,
+        position: 'top-center',
+      })
     }
 
     if (duplicates.length > 0) {
@@ -60,13 +84,10 @@ export default function BaskiSiparisiPage() {
         ? `${duplicates.length} fotoğraf zaten yüklü: ${displayNames} ve ${remainingCount} diğer...`
         : `${duplicates.length} fotoğraf zaten yüklü: ${displayNames}`
 
-      // setTimeout ile toast'u bir sonraki tick'e ertele
-      setTimeout(() => {
-        toast.error(message, {
-          duration: 4000,
-          position: 'top-center',
-        })
-      }, 0)
+      toast.error(message, {
+        duration: 4000,
+        position: 'top-center',
+      })
     }
   }, [photos])
 
@@ -84,12 +105,10 @@ export default function BaskiSiparisiPage() {
       if (photo) {
         URL.revokeObjectURL(photo.preview)
         
-        setTimeout(() => {
-          toast.success('Fotoğraf kaldırıldı', {
-            duration: 2000,
-            position: 'bottom-right',
-          })
-        }, 0)
+        toast.success('Fotoğraf kaldırıldı', {
+          duration: 2000,
+          position: 'bottom-right',
+        })
       }
       return prev.filter(p => p.id !== id)
     })
@@ -118,12 +137,10 @@ export default function BaskiSiparisiPage() {
   const handleClearAll = () => {
     setPhotos([])
     
-    setTimeout(() => {
-      toast.success('Tüm fotoğraflar temizlendi', {
-        duration: 2000,
-        position: 'bottom-right',
-      })
-    }, 0)
+    toast.success('Tüm fotoğraflar temizlendi', {
+      duration: 2000,
+      position: 'bottom-right',
+    })
   }
 
   // Fotoğraf sayısına göre grid boyutunu belirle
@@ -140,33 +157,6 @@ export default function BaskiSiparisiPage() {
 
   return (
     <PageWrapper>
-      <Toaster
-        position="top-center"
-        reverseOrder={false}
-        toastOptions={{
-          duration: 3000,
-          style: {
-            background: '#fff',
-            color: '#363636',
-            padding: '16px',
-            borderRadius: '12px',
-            fontSize: '14px',
-            boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
-          },
-          success: {
-            iconTheme: {
-              primary: '#10b981',
-              secondary: '#fff',
-            },
-          },
-          error: {
-            iconTheme: {
-              primary: '#ef4444',
-              secondary: '#fff',
-            },
-          },
-        }}
-      />
       <Header />
       
       <Main>

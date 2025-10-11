@@ -679,7 +679,7 @@ const PriceGuideBox = styled.div`
 `
 
 const PriceGuideTitle = styled.h3`
-  font-size: ${({ theme }) => theme.typography.fontSize.lg};
+  font-size: ${({ theme }) => theme.typography.fontSize.xl};
   font-weight: ${({ theme }) => theme.typography.fontWeight.bold};
   color: ${({ theme }) => theme.colors.text.primary};
   margin-bottom: ${({ theme }) => theme.spacing(1)};
@@ -720,7 +720,7 @@ const PriceTableRow = styled.div<{ $header?: boolean; $highlight?: boolean }>`
 
 const PriceTableCell = styled.div`
   text-align: center;
-  font-size: 10px;
+  font-size: smpx;
   padding: ${({ theme }) => theme.spacing(0.5)};
 `
 

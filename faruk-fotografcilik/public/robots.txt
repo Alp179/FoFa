@@ -1,0 +1,24 @@
+# Faruk Fotoğrafçılık
+User-agent: *
+Allow: /
+
+# Ana sayfalar
+Allow: /magaza
+Allow: /banyo-siparisi
+Allow: /baski-siparisi
+Allow: /galeri/giris
+Allow: /hakkimizda
+Allow: /iletisim
+
+# Sepet ve ödeme sayfalarını indexleme
+Disallow: /magaza/sepet
+Disallow: /magaza/odeme
+Disallow: /banyo-siparisi/odeme
+Disallow: /baski-siparisi/odeme
+Disallow: /galeri/fotograflarim
+
+# API rotalarını indexleme
+Disallow: /api/
+
+# Sitemap
+Sitemap: https://www.farukfotografcilik.com/sitemap.xml
